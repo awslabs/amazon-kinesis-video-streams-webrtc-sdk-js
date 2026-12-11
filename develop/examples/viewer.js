@@ -1593,6 +1593,12 @@ function getCalculatedEpoch(time, diffInMillis, minTime) {
     return time > minTime ? new Date(time - diffInMillis) : new Date(minTime - diffInMillis);
 }
 
+// A timestamp the page never received stays '' or 0, for example when the master does not send its metrics.
+// Using it would start the x-axis or a bar at epoch 0.
+function isRecordedTime(time) {
+    return Number(time) > 0;
+}
+
 function drawChart() {
     const viewerOrder = ['signaling', 'describeChannel', 'describeMediaStorageConfiguration', 'channelEndpoint', 'iceServerConfig', 'signConnectAsViewer', 'connectAsViewer', 'setupMediaPlayer', 'waitTime',
                     'offAnswerTime', 'iceGathering', 'peerConnection', 'dataChannel', 'ttffAfterPc', 'ttff'];
@@ -1603,7 +1609,12 @@ function drawChart() {
     const chart = new google.visualization.Timeline(container);
     const dataTable = new google.visualization.DataTable();
     let containerHeight = rowHeight;
-    let minTime = Math.min(metrics.master.signaling.startTime, metrics.viewer.signaling.startTime);
+    const signalingStartTimes = [metrics.master.signaling.startTime, metrics.viewer.signaling.startTime].filter(isRecordedTime).map(Number);
+    if (signalingStartTimes.length === 0) {
+        console.warn('[VIEWER] No signaling start time recorded, skipping the profiling timeline chart');
+        return;
+    }
+    let minTime = Math.min(...signalingStartTimes);
     let diffInMillis = minTime - new Date(0).getTime(); // to start the x-axis timescale at 0
     let colors = [];
 
@@ -1614,7 +1625,7 @@ function drawChart() {
     dataTable.addColumn({ type: 'date', id: 'End' });
 
     masterOrder.forEach((key) => {
-        if (metrics.master[key]) {
+        if (metrics.master[key] && isRecordedTime(metrics.master[key].startTime) && isRecordedTime(metrics.master[key].endTime)) {
             let startTime = getCalculatedEpoch(metrics.master[key].startTime, diffInMillis, minTime);
             let endTime = getCalculatedEpoch(metrics.master[key].endTime, diffInMillis, minTime);
             let duration = endTime - startTime;
@@ -1628,7 +1639,7 @@ function drawChart() {
     });
 
     viewerOrder.forEach((key) => {
-        if (metrics.viewer[key]) {
+        if (metrics.viewer[key] && isRecordedTime(metrics.viewer[key].startTime) && isRecordedTime(metrics.viewer[key].endTime)) {
             let startTime = getCalculatedEpoch(metrics.viewer[key].startTime, diffInMillis, minTime);
             let endTime = getCalculatedEpoch(metrics.viewer[key].endTime, diffInMillis, minTime);
             let duration = endTime - startTime;
