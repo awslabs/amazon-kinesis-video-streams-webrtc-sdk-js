@@ -22,6 +22,31 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@master
+      # Dependabot opens security updates against master, and
+      # retarget-dependabot-to-develop.yml then moves them to develop. This run
+      # starts before that move, so build what will be merged: develop plus the
+      # update, instead of master plus the update.
+      - name: Apply Dependabot security update onto develop
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.user.login == 'dependabot[bot]' &&
+          github.event.pull_request.base.ref == 'master'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags origin '+refs/heads/develop:refs/remotes/origin/develop' "$HEAD_SHA"
+          git checkout --detach origin/develop
+          # git merge needs an identity even though --no-commit never records one.
+          if ! git -c user.name=ci -c user.email=ci@localhost merge --no-commit --no-ff "$HEAD_SHA"; then
+            if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+              echo "::error::This update conflicts with develop. Dependabot creates security updates from master, so it cannot resolve the conflict. Apply the update to develop by hand."
+            fi
+            exit 1
+          fi
+          if git diff --cached --quiet; then
+            echo "::error::develop already contains this update. This pull request can be closed."
+            exit 1
+          fi
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
@@ -37,15 +62,58 @@ jobs:
     permissions:
       pull-requests: write
       contents: write
+    # Version updates are opened against develop. Security updates are opened
+    # against master and moved to develop by retarget-dependabot-to-develop.yml.
     if: >-
       github.actor == 'dependabot[bot]' &&
       github.event_name == 'pull_request' &&
-      github.event.pull_request.base.ref == 'develop'
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      (github.event.pull_request.base.ref == 'develop' ||
+      github.event.pull_request.base.ref == 'master')
     env:
       PR_URL: ${{ github.event.pull_request.html_url }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
+      # retarget-dependabot-to-develop.yml normally moves a security update to
+      # develop within seconds. Do it here if that has not happened.
+      - name: Retarget security update to develop
+        run: |
+          base=$(gh pr view "$PR_URL" --json baseRefName --jq .baseRefName)
+          if [ "$base" = "master" ]; then
+            gh api --silent --method PATCH "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" -f base=develop
+          fi
+      # The build job covers the repository root only.
+      - name: Refuse updates that CI did not build
+        run: |
+          files=$(gh pr diff "$PR_URL" --name-only)
+          if echo "$files" | grep -qvE '^package(-lock)?\.json$'; then
+            echo "::error::This update changes files other than the root package.json and package-lock.json, which CI does not build. Leaving it for a maintainer."
+            exit 1
+          fi
+      # Approve only the commit that was built, and only for a merge into develop.
       - name: Approve Dependabot PR
-        run: gh pr review --approve "$PR_URL"
+        run: |
+          state=$(gh pr view "$PR_URL" --json baseRefName,headRefOid --jq '.baseRefName + " " + .headRefOid')
+          if [ "$state" != "develop $HEAD_SHA" ]; then
+            echo "::error::Expected base develop and head $HEAD_SHA, found '$state'. Not approving."
+            exit 1
+          fi
+          gh api --silent --method POST "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/reviews" -f event=APPROVE -f commit_id="$HEAD_SHA"
+      # The merge state can lag behind the approval, which makes gh fail with
+      # "Pull request is in unstable status". Retrying reads the updated state.
       - name: Auto-merge Dependabot PR
-        run: gh pr merge --squash --auto "$PR_URL"
+        run: |
+          for attempt in $(seq 1 5); do
+            state=$(gh pr view "$PR_URL" --json baseRefName,headRefOid --jq '.baseRefName + " " + .headRefOid')
+            if [ "$state" != "develop $HEAD_SHA" ]; then
+              echo "::error::Expected base develop and head $HEAD_SHA, found '$state'. Not merging."
+              exit 1
+            fi
+            if gh pr merge --squash --auto --match-head-commit "$HEAD_SHA" "$PR_URL"; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
