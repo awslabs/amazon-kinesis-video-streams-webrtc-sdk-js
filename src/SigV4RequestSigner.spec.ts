@@ -1,3 +1,9 @@
+/**
+ * The signer uses the global crypto.subtle, which Jest's jsdom environment does not have, so this file runs in Jest's Node.js environment.
+ *
+ * @jest-environment node
+ */
+
 import { QueryParams } from './QueryParams';
 import { SigV4RequestSigner } from './SigV4RequestSigner';
 import { Credentials } from './SignalingClient';
