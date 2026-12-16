@@ -197,12 +197,12 @@ signalingClient.on('open', async () => {
 
     // Create an SDP offer and send it to the master
     // If there is no concern about browser compatibility, using `addTransceiver` would be better
-    const offer = await viewer.peerConnection.createOffer({
+    const offer = await peerConnection.createOffer({
         offerToReceiveAudio: true,
         offerToReceiveVideo: true,
     });
     await peerConnection.setLocalDescription(offer);
-    signalingClient.sendSdpOffer(viewer.peerConnection.localDescription);
+    signalingClient.sendSdpOffer(peerConnection.localDescription);
 });
 
 // When the SDP answer is received back from the master, add it to the peer connection.
@@ -260,7 +260,7 @@ This class is the main class for interfacing with the KVS signaling service. It 
 * `config` {object}
   * `role` {Role} "MASTER" or "VIEWER".
   * `channelARN` {string} ARN of a channel that exists in the AWS account.
-  * `channelEndpoint` {string} KVS Signaling Service endpoint. Should be the "WSS" endpoint from calling the `GetSignalingChannel` API.
+  * `channelEndpoint` {string} KVS Signaling Service endpoint. Should be the "WSS" endpoint from calling the `GetSignalingChannelEndpoint` API.
   * `region` {string} AWS region that the channel exists in.
   * `clientId` {string} Identifier to uniquely identify this client when connecting to the KVS Signaling Service. Required if the `role` is "VIEWER". A value should not be provided if the `role` is "MASTER".
   * `credentials` {object} Must be provided unless a `requestSigner` is provided. See [Managing Credentials](#Managing-Credentials).
