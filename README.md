@@ -26,6 +26,25 @@ This SDK is intended to be used along side the [AWS SDK for JS](https://github.c
 
 Note: If you are looking to stream media from a Kinesis Video _Stream_ (different from a Kinesis Video Streams _Signaling Channel_), check out the [Kinesis Video Streams web media viewer](https://github.com/aws-samples/amazon-kinesis-video-streams-media-viewer).
 
+## Compatibility
+
+The SDK is supported in the following browsers / environments:
+
+| Chrome | Edge | Firefox | IE  | Safari | Android Webview | Android Chrome | iOS Safari | NodeJS |
+| ------ | ---- | ------- | --- | ------ | --------------- | -------------- | ---------- | ------ |
+| 85     | 85   | 80      | No  | 14.1   | 85              | 85             | 14.5       | 22     |
+
+The browser versions are the minimum versions that the AWS SDK for JavaScript v3 (version 3.567.0 or later) supports. See [Supported web browsers](https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/setting-up.html#browsers-supported). The Android and iOS versions are the releases with the same browser engines.
+
+For NodeJS, the SDK supports the release lines that have not reached end-of-life. As of December 2026 these are NodeJS 22, 24 and 26. See the [NodeJS release schedule](https://nodejs.org/en/about/previous-releases).
+
+To increase WebRTC API compatibility between different browsers, it's highly recommended to use [adapter.js](https://github.com/webrtcHacks/adapter).
+
+Following is a quote from [adapter.js docs](https://github.com/webrtcHacks/adapter):
+
+> adapter.js is a shim to insulate apps from spec changes and prefix differences in WebRTC.
+  The prefix differences are mostly gone these days but differences in behaviour between browsers remain.
+
 ## Installing
 #### In the Browser
 To use the SDK in the browser, simply add the following script tag to your HTML pages:
@@ -430,25 +449,6 @@ The DQP metrics can be enabled in the sample application by checking a box befor
 | master-datachannel  | datachannel-master | Calculated as the time between `timestamp2` (time at which the master sends a message) and `timestamp4` (time at which the master receives a response from the master) | Time taken to send a message to the viewer and receive a response back                                                                                                          |
 | master-ttff  | ttff-after-pc-master | Calculated as the time between `metrics.master.peerConnection.endTime` and `viewer.remoteView.addEventListener` reaches `loadeddata`                                   | Time to first frame after the master's peer connection has been established                                                                                                     |
 | ttff  | ttff | Calculated as the time taken between the viewer button is clicked and `viewer.remoteView.addEventListener` reaches `loadeddata`                                        | Time to first frame since the viewer button was clicked                                                                                                                         |
-
-## Compatibility
-
-The SDK is supported in the following browsers / environments:
-
-| Chrome | Edge | Firefox | IE  | Safari | Android Webview | Android Chrome | iOS Safari | NodeJS |
-| ------ | ---- | ------- | --- | ------ | --------------- | -------------- | ---------- | ------ |
-| 85     | 85   | 80      | No  | 14.1   | 85              | 85             | 14.5       | 22     |
-
-The browser versions are the minimum versions that the AWS SDK for JavaScript v3 (version 3.567.0 or later) supports. See [Supported web browsers](https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/setting-up.html#browsers-supported). The Android and iOS versions are the releases with the same browser engines.
-
-For NodeJS, the SDK supports the release lines that have not reached end-of-life. As of December 2026 these are NodeJS 22, 24 and 26. See the [NodeJS release schedule](https://nodejs.org/en/about/previous-releases).
-
-To increase WebRTC API compatibility between different browsers, it's highly recommended to use [adapter.js](https://github.com/webrtcHacks/adapter).
-
-Following is a quote from [adapter.js docs](https://github.com/webrtcHacks/adapter):
-
-> adapter.js is a shim to insulate apps from spec changes and prefix differences in WebRTC.
-  The prefix differences are mostly gone these days but differences in behaviour between browsers remain.
 
 ## Managing Credentials
 The `SignalingClient` requires a SigV4 signed URL in order to make requests to the KVS signaling service backend.
