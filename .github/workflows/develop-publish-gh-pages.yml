@@ -29,7 +29,7 @@ jobs:
             - name: Run release
               run: npm run release
             - name: Deploy to Github pages
-              uses: JamesIves/github-pages-deploy-action@v4.9.0
+              uses: JamesIves/github-pages-deploy-action@v4
               with:
                   folder: dist
                   branch: gh-pages
