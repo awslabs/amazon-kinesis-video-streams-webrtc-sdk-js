@@ -32,8 +32,5 @@
   ],
   "include": [
     "src/typings/**/*"
-  ],
-  "exclude": [
-    "node_modules/isomorphic-webcrypto/index.d.ts"
   ]
 }

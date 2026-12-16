@@ -1,5 +1,3 @@
-import crypto from 'isomorphic-webcrypto';
-
 import { QueryParams } from './QueryParams';
 import { RequestSigner } from './RequestSigner';
 import { Credentials } from './SignalingClient';
