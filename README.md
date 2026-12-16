@@ -437,7 +437,11 @@ The SDK is supported in the following browsers / environments:
 
 | Chrome | Edge | Firefox | IE  | Safari | Android Webview | Android Chrome | iOS Safari | NodeJS |
 | ------ | ---- | ------- | --- | ------ | --------------- | -------------- | ---------- | ------ |
-| 52     | 12   | 36      | No  | 11     | 53              | 52             | 11         | 8      |
+| 85     | 85   | 80      | No  | 14.1   | 85              | 85             | 14.5       | 22     |
+
+The browser versions are the minimum versions that the AWS SDK for JavaScript v3 (version 3.567.0 or later) supports. See [Supported web browsers](https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/setting-up.html#browsers-supported). The Android and iOS versions are the releases with the same browser engines.
+
+For NodeJS, the SDK supports the release lines that have not reached end-of-life. As of December 2026 these are NodeJS 22, 24 and 26. See the [NodeJS release schedule](https://nodejs.org/en/about/previous-releases).
 
 To increase WebRTC API compatibility between different browsers, it's highly recommended to use [adapter.js](https://github.com/webrtcHacks/adapter).
 
@@ -486,7 +490,7 @@ See [KVS WebRTC Access Control Documentation](https://docs.aws.amazon.com/kinesi
 #### Running WebRTC Test Page Locally
 The SDK and test page can be edited and run locally by following these instructions:
 
-NodeJS version 16+ is required.
+A supported NodeJS version is required (see [Compatibility](#compatibility)).
 
 1. Run `npm install` to download dependencies.
 1. Run `npm run develop` to run the webserver.
