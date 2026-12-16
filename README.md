@@ -437,7 +437,7 @@ The SDK is supported in the following browsers / environments:
 
 | Chrome | Edge | Firefox | IE  | Safari | Android Webview | Android Chrome | iOS Safari | NodeJS |
 | ------ | ---- | ------- | --- | ------ | --------------- | -------------- | ---------- | ------ |
-| 52     | 12   | 36      | No  | 11     | 53              | 52             | 11         | 20     |
+| 52     | 12   | 36      | No  | 11     | 53              | 52             | 11         | 8      |
 
 To increase WebRTC API compatibility between different browsers, it's highly recommended to use [adapter.js](https://github.com/webrtcHacks/adapter).
 
