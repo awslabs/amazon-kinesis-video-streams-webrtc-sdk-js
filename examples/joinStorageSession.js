@@ -47,9 +47,9 @@ async function joinStorageSessionManually(formValues) {
                 sessionToken: formValues.sessionToken,
             },
             endpoint: webrtcEndpoint,
-            maxRetries: 0,
-            httpOptions: {
-                timeout: retryIntervalForJoinStorageSession,
+            maxAttempts: 1,
+            requestHandler: {
+                requestTimeout: retryIntervalForJoinStorageSession,
             },
         });
 
