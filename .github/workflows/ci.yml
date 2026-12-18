@@ -17,13 +17,13 @@ jobs:
       contents: read
     strategy:
       matrix:
-        node: [ 20, 21, 22, 23 ]
+        node: [ 22, 24, 26 ]
       fail-fast: false
     steps:
       - name: Checkout repository
-        uses: actions/checkout@master
+        uses: actions/checkout@v7
       - name: Use Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
       - name: Install dependencies
