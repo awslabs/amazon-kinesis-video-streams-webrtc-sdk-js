@@ -54,13 +54,13 @@ jobs:
           echo "  src/index.ts - Master: $MASTER_INDEX_VERSION, PR: $PR_INDEX_VERSION"
           
           if [ "$MASTER_VERSION" == "$PR_VERSION" ]; then
-            echo "Please update the version in package.json file. Any PR getting merged to master requires a version update"
+            echo "Please update the version in package.json file. Any PR getting merged to master requires a version update. Run 'npm version <new version> --no-git-tag-version', which updates package.json, package-lock.json and src/index.ts"
             exit 1
           elif [ "$MASTER_LOCK_VERSION" == "$PR_LOCK_VERSION" ]; then
-            echo "Please update the version in package-lock.json file. Run 'npm install' after updating package.json"
+            echo "Please update the version in package-lock.json file. Run 'npm version <new version> --no-git-tag-version' instead of editing package.json"
             exit 1
           elif [ "$MASTER_INDEX_VERSION" == "$PR_INDEX_VERSION" ]; then
-            echo "Please update the version in src/index.ts file to match package.json version"
+            echo "Please update the version in src/index.ts file to match package.json version. Run 'node scripts/sync-version.js'"
             exit 1
           elif [ "$PR_VERSION" != "$PR_LOCK_VERSION" ]; then
             echo "Version mismatch between package.json ($PR_VERSION) and package-lock.json ($PR_LOCK_VERSION). Run 'npm install' to sync"
