@@ -1,5 +1,3 @@
-process.env.PACKAGE_VERSION = 'test.test.test';
-
 module.exports = {
     collectCoverage: true,
     coverageThreshold: {

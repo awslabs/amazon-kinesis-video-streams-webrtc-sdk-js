@@ -12,4 +12,4 @@ export { QueryParams } from './QueryParams';
 export { RequestSigner } from './RequestSigner';
 export { generateStunUrl, FipsConfig } from './FipsUtils';
 
-export const VERSION = process.env.PACKAGE_VERSION;
+export const VERSION = '2.9.0';
