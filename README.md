@@ -22,7 +22,7 @@ Amazon Kinesis Video Streams provides a standards-compliant WebRTC implementatio
 
 For more information about Amazon Kinesis Video Streams with WebRTC, check out the [documentation](https://docs.aws.amazon.com/kinesisvideostreams-webrtc-dg/latest/devguide/what-is-kvswebrtc.html).
 
-This SDK is intended to be used along side the [AWS SDK for JS](https://github.com/aws/aws-sdk-js) (version 2.585.0+) to interface with the Amazon Kinesis Video Streams Signaling Service for WebRTC streaming.
+This SDK is intended to be used along side the [AWS SDK for JavaScript v3](https://github.com/aws/aws-sdk-js-v3) to interface with the Amazon Kinesis Video Streams Signaling Service for WebRTC streaming.
 
 Note: If you are looking to stream media from a Kinesis Video _Stream_ (different from a Kinesis Video Streams _Signaling Channel_), check out the [Kinesis Video Streams web media viewer](https://github.com/aws-samples/amazon-kinesis-video-streams-media-viewer).
 
@@ -86,7 +86,7 @@ From there, see the [Usage](#usage) section below for guidance on using the SDK 
 Also refer to the [`examples`](examples) directory for examples on how to write an end-to-end WebRTC application that uses the SDK.
 
 ## Usage
-This section demonstrates how to use this SDK along with the [AWS SDK for JS](https://github.com/aws/aws-sdk-js) (version 2.585.0+) to build a web-based viewer application.
+This section demonstrates how to use this SDK along with the [AWS SDK for JavaScript v3](https://github.com/aws/aws-sdk-js-v3) to build a web-based viewer application.
 Refer to the [`examples`](examples) directory for an example of a complete application including both a master and viewer role.
 
 ### Note:
@@ -95,14 +95,22 @@ Refer to the [`examples`](examples) directory for an example of a complete appli
 #### Viewer Example With Audio/Video From Local Webcam
 These code snippets demonstrate how to build a viewer application that receives audio and video and also sends audio and video from a webcam back to the master.
 
+##### Import the SDKs
+```js
+import * as KVSWebRTC from 'amazon-kinesis-video-streams-webrtc';
+import { KinesisVideoClient, GetSignalingChannelEndpointCommand } from '@aws-sdk/client-kinesis-video';
+import { KinesisVideoSignalingClient, GetIceServerConfigCommand } from '@aws-sdk/client-kinesis-video-signaling';
+```
+
 ##### Set Up Variables
 ```js
 // DescribeSignalingChannel API can also be used to get the ARN from a channel name.
 const channelARN = 'arn:aws:kinesisvideo:us-west-2:123456789012:channel/test-channel/1234567890';
 
-// AWS Credentials
+// Temporary AWS credentials, for example from Amazon Cognito
 const accessKeyId = 'ACCESS_KEY_ID_GOES_HERE';
 const secretAccessKey = 'SECRET_ACCESS_KEY_GOES_HERE';
+const sessionToken = 'SESSION_TOKEN_GOES_HERE';
 
 // <video> HTML elements to use to display the local webcam stream and remote stream from the master
 const localView = document.getElementsByTagName('video')[0];
@@ -116,11 +124,13 @@ See [Managing Credentials](#Managing-Credentials) for more information about man
 
 ##### Create KVS Client
 ```js
-const kinesisVideoClient = new AWS.KinesisVideo({
+const kinesisVideoClient = new KinesisVideoClient({
     region,
-    accessKeyId,
-    secretAccessKey,
-    correctClockSkew: true,
+    credentials: {
+        accessKeyId,
+        secretAccessKey,
+        sessionToken,
+    },
 });
 ```
 
@@ -128,14 +138,13 @@ const kinesisVideoClient = new AWS.KinesisVideo({
 Each signaling channel is assigned an HTTPS and WSS endpoint to connect to for data-plane operations. These can be discovered using the `GetSignalingChannelEndpoint` API.
 ```js
 const getSignalingChannelEndpointResponse = await kinesisVideoClient
-    .getSignalingChannelEndpoint({
+    .send(new GetSignalingChannelEndpointCommand({
         ChannelARN: channelARN,
         SingleMasterChannelEndpointConfiguration: {
             Protocols: ['WSS', 'HTTPS'],
             Role: KVSWebRTC.Role.VIEWER,
         },
-    })
-    .promise();
+    }));
 const endpointsByProtocol = getSignalingChannelEndpointResponse.ResourceEndpointList.reduce((endpoints, endpoint) => {
     endpoints[endpoint.Protocol] = endpoint.ResourceEndpoint;
     return endpoints;
@@ -145,12 +154,14 @@ const endpointsByProtocol = getSignalingChannelEndpointResponse.ResourceEndpoint
 ##### Create KVS Signaling Client
 The HTTPS endpoint from the `GetSignalingChannelEndpoint` response is used with this client. This client is just used for getting ICE servers, not for actual signaling.
 ```js
-const kinesisVideoSignalingChannelsClient = new AWS.KinesisVideoSignalingChannels({
+const kinesisVideoSignalingChannelsClient = new KinesisVideoSignalingClient({
     region,
-    accessKeyId,
-    secretAccessKey,
+    credentials: {
+        accessKeyId,
+        secretAccessKey,
+        sessionToken,
+    },
     endpoint: endpointsByProtocol.HTTPS,
-    correctClockSkew: true,
 });
 ```
 
@@ -159,10 +170,9 @@ For best performance, we collect STUN and TURN ICE server configurations. The KV
 To get TURN servers, the `GetIceServerConfig` API is used.
 ```js
 const getIceServerConfigResponse = await kinesisVideoSignalingChannelsClient
-    .getIceServerConfig({
+    .send(new GetIceServerConfigCommand({
         ChannelARN: channelARN,
-    })
-    .promise();
+    }));
 const iceServers = [
     { urls: `stun:stun.kinesisvideo.${region}.amazonaws.com:443` }
 ];
@@ -184,7 +194,7 @@ const peerConnection = new RTCPeerConnection({ iceServers });
 ##### Create WebRTC Signaling Client
 This is the actual client that is used to send messages over the signaling channel.
 ```js
-signalingClient = new KVSWebRTC.SignalingClient({
+const signalingClient = new KVSWebRTC.SignalingClient({
     channelARN,
     channelEndpoint: endpointsByProtocol.WSS,
     clientId,
@@ -193,6 +203,7 @@ signalingClient = new KVSWebRTC.SignalingClient({
     credentials: {
         accessKeyId,
         secretAccessKey,
+        sessionToken,
     },
     systemClockOffset: kinesisVideoClient.config.systemClockOffset,
 });
@@ -288,8 +299,8 @@ This class is the main class for interfacing with the KVS signaling service. It 
     * `sessionToken` {string} Optional. AWS session token.
   * `requestSigner` {RequestSigner} Optional. A custom method for overriding the default SigV4 request signing.
   * `systemClockOffset` {number} Optional. Applies the given offset when setting the date in the SigV4 signature.
-  See [systemClockOffset](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/Config.html#systemClockOffset-property) and [correctClockSkew](https://docs.aws.amazon.com/AWSJavaScriptSDK/latest/AWS/Config.html#correctClockSkew-property)
-  properties of the AWS SDK.
+  See the [systemClockOffset](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-core/Interface/AwsSdkSigV4AuthInputConfig/)
+  property of the AWS SDK for JavaScript v3 clients.
   * `enableEarlyIceCandidateBuffering` {boolean} Optional. Default: `false`. When `true`, ICE candidates that arrive before the SDP offer/answer are buffered and not automatically emitted. The consumer must call drainPendingIceCandidates() after connecting this client's ice candidate listener to release the early ice candidates.
   * `logger` {SignalingClientLogger} Optional. Logger object for diagnostic logging. If provided, the SDK logs ICE candidate buffering, draining, and SDP events through this logger. If not provided, no logging occurs. Pass `console` to log to the browser console, or provide a custom object with `debug`, `log`, and `warn` methods.
 
@@ -456,7 +467,7 @@ The client can either be provided with AWS credentials (and then it will use tho
 provided with a custom `RequestSigner` that can perform the request signing.
 
 There are several mechanisms that are recommended for managing AWS credentials in a web client, such as using Cognito or Federated Identities, that are explained
-in the [AWS SDK for JS documentation](https://docs.aws.amazon.com/sdk-for-javascript/v2/developer-guide/setting-credentials-browser.html).
+in the [AWS SDK for JS documentation](https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/setting-credentials-browser.html).
 
 Alternatively, if you do not want any AWS credentials in the web client, you can provide a request signer that makes a call to your own backend
 that uses AWS credentials to create a signed request for the KVS WebRTC Signaling Service. With a NodeJS based backend, you can create signed requests using the `SigV4RequestSigner` class.
