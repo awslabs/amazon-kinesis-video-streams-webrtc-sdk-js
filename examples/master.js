@@ -518,8 +518,8 @@ async function callJoinStorageSessionUntilSDPOfferReceived(runId) {
             }
         } catch (e) {
             console.error(e);
-            // We should only retry on ClientLimitExceededException, or internal failure. All other
-            // cases e.g. IllegalArgumentException we should not retry.
+            // We should only retry on rate limiting, lost connectivity, a timeout, a server error or throttling.
+            // All other cases, e.g. InvalidArgumentException, we should not retry.
             shouldRetryCallingJoinStorageSession = (
                     // ClientLimitExceededException is thrown for hitting TPS limit (rate limit),
                     // but also for hitting the maximum number of viewers in a session. For TPS limit, we want to retry.
@@ -529,8 +529,8 @@ async function callJoinStorageSessionUntilSDPOfferReceived(runId) {
                     e instanceof TypeError ||
                     // We should retry if the request to the service timed out
                     e.name === 'TimeoutError' ||
-                    // We should retry if there's an internal error
-                    e.$metadata?.httpStatusCode === 500
+                    // We should retry if there's a server error or throttling
+                    e.$metadata?.httpStatusCode >= 500 || e.$metadata?.httpStatusCode === 429
                 );
         }
         shouldRetryCallingJoinStorageSession = shouldRetryCallingJoinStorageSession && master.currentJoinStorageSessionRetries <= maxAPICallRetriesPerConnectionAttempt;
