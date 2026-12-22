@@ -176,8 +176,7 @@ export class SignalingClient extends EventEmitter {
             return;
         }
 
-        /* istanbul ignore next */
-        this.websocket = new (WebSocket || require('ws'))(signedURL);
+        this.websocket = new WebSocket(signedURL);
 
         this.websocket.addEventListener('open', this.onOpen);
         this.websocket.addEventListener('message', this.onMessage);
