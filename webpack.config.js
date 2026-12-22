@@ -1,7 +1,6 @@
 const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin');
 const LicenseWebpackPlugin = require('license-webpack-plugin').LicenseWebpackPlugin;
 const path = require('path');
-const webpack = require('webpack');
 const packageJson = require('./package.json');
 const fs = require('fs');
 
@@ -37,10 +36,6 @@ module.exports = {
     },
     plugins: [
         new ForkTsCheckerWebpackPlugin(),
-
-        new webpack.EnvironmentPlugin({
-            PACKAGE_VERSION: version,
-        }),
 
         new LicenseWebpackPlugin({
             outputFilename: 'kvs-webrtc.LICENSE',
