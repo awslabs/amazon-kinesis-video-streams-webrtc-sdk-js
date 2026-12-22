@@ -12,4 +12,5 @@ export { QueryParams } from './QueryParams';
 export { RequestSigner } from './RequestSigner';
 export { generateStunUrl, FipsConfig } from './FipsUtils';
 
-export const VERSION = '2.9.0';
+// `as string` keeps the published type `string` instead of a literal type.
+export const VERSION = '2.9.0' as string;
