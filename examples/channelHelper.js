@@ -178,6 +178,9 @@ class ChannelHelper {
                 },
                 logger: this._logger,
                 endpoint: this._endpoints['WEBRTC'],
+                // The WebRTC endpoint doesn't expose its Date header to the page, so this client
+                // can't correct a skewed clock. Use the KinesisVideo client's clock offset instead.
+                systemClockOffset: this._kinesisVideoClient.config.systemClockOffset,
             });
         }
     }
