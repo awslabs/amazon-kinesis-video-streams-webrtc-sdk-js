@@ -47,10 +47,13 @@ async function joinStorageSessionManually(formValues) {
                 sessionToken: formValues.sessionToken,
             },
             endpoint: webrtcEndpoint,
-            maxRetries: 0,
-            httpOptions: {
-                timeout: retryIntervalForJoinStorageSession,
+            maxAttempts: 1,
+            requestHandler: {
+                requestTimeout: retryIntervalForJoinStorageSession,
             },
+            // The WebRTC endpoint doesn't expose its Date header to the page, so this client
+            // can't correct a skewed clock. Use the KinesisVideo client's clock offset instead.
+            systemClockOffset: kinesisVideoClient.config.systemClockOffset,
         });
 
         // Step 3. Call JoinStorageSession

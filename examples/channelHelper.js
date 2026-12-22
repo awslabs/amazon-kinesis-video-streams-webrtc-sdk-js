@@ -128,7 +128,6 @@ class ChannelHelper {
             ...this._clientArgs,
             logger: this._logger,
             endpoint: this._endpoints['HTTPS'],
-            correctClockSkew: true,
         });
 
         // Kinesis Video Signaling Client
@@ -173,13 +172,15 @@ class ChannelHelper {
             // Used to invoke APIs under https://docs.aws.amazon.com/kinesisvideostreams/latest/dg/API_Operations_Amazon_Kinesis_Video_WebRTC_Storage.html
             this._webrtcStorageClient = new AWS.KinesisVideoWebRTCStorage.KinesisVideoWebRTCStorageClient({
                 ...this._clientArgs,
-                maxRetries: 0,
-                httpOptions: {
-                    timeout: retryIntervalForJoinStorageSession,
+                maxAttempts: 1,
+                requestHandler: {
+                    requestTimeout: retryIntervalForJoinStorageSession,
                 },
-                correctClockSkew: true,
                 logger: this._logger,
                 endpoint: this._endpoints['WEBRTC'],
+                // The WebRTC endpoint doesn't expose its Date header to the page, so this client
+                // can't correct a skewed clock. Use the KinesisVideo client's clock offset instead.
+                systemClockOffset: this._kinesisVideoClient.config.systemClockOffset,
             });
         }
     }
@@ -194,7 +195,6 @@ class ChannelHelper {
                 endpoint: this._endpoint,
                 useDualstackEndpoint: this._endpoint ? undefined : this._useDualStackEndpoints,
                 useFipsEndpoint: this._endpoint ? undefined : this._useFipsEndpoints,
-                correctClockSkew: true,
             });
         }
 
