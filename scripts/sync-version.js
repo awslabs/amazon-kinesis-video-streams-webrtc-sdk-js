@@ -7,6 +7,9 @@
  *
  *     npm version 2.10.0 --no-git-tag-version
  *     git commit -m "chore: Bump version to 2.10.0"
+ *
+ * npm skips this script when its ignore-scripts setting is true, and then
+ * nothing is staged. Add --ignore-scripts=false to the npm version command.
  */
 const fs = require('fs');
 const path = require('path');
