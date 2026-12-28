@@ -26,8 +26,15 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
-      - name: Check VERSION in src/index.ts
-        run: node scripts/sync-version.js && git diff --exit-code -- src/index.ts
+      - name: Check versions in package-lock.json and src/index.ts
+        run: |
+          node scripts/sync-version.js
+          v=$(node -p "require('./package.json').version")
+          lock=$(node -p "const l = require('./package-lock.json'); l.version + ' ' + l.packages[''].version")
+          if [ "$lock" != "$v $v" ] || ! git diff --quiet -- src/index.ts; then
+            echo "package-lock.json or src/index.ts does not have version $v from package.json. Run 'npm version $v --no-git-tag-version --allow-same-version --ignore-scripts=false', then commit"
+            exit 1
+          fi
       - name: Install dependencies
         run: npm install
       - name: Run release
