@@ -501,7 +501,7 @@ async function callJoinStorageSessionUntilSDPOfferReceived(runId) {
         }
         firstTime = false;
         try {
-            // The AWS SDK for JS will perform limited retries on this API call.
+            // Each call is one attempt (maxAttempts: 1). This loop does the retries.
             if (ROLE === 'MASTER') {
                 await master.channelHelper
                     .getWebRTCStorageClient()
@@ -518,19 +518,19 @@ async function callJoinStorageSessionUntilSDPOfferReceived(runId) {
             }
         } catch (e) {
             console.error(e);
-            // We should only retry on ClientLimitExceededException, or internal failure. All other
-            // cases e.g. IllegalArgumentException we should not retry.
+            // We should only retry on rate limiting, lost connectivity, a timeout, a server error or throttling.
+            // All other cases, e.g. InvalidArgumentException, we should not retry.
             shouldRetryCallingJoinStorageSession = (
                     // ClientLimitExceededException is thrown for hitting TPS limit (rate limit),
                     // but also for hitting the maximum number of viewers in a session. For TPS limit, we want to retry.
                     // But for maximum number of viewers, we should not automatically retry.
-                    e.code === 'ClientLimitExceededException' && !e.message?.toLowerCase().includes('maximum number of viewers connected to the session') ||
-                    // We should retry if the device loses connectivity
-                    e.code === 'NetworkingError' ||
+                    e.name === 'ClientLimitExceededException' && !e.message?.toLowerCase().includes('maximum number of viewers connected to the session') ||
+                    // We should retry if the device loses connectivity (fetch() rejects with a TypeError)
+                    e instanceof TypeError ||
                     // We should retry if the request to the service timed out
-                    e.code === 'TimeoutError' ||
-                    // We should retry if there's an internal error
-                    e.statusCode === 500
+                    e.name === 'TimeoutError' ||
+                    // We should retry if there's a server error or throttling
+                    e.$metadata?.httpStatusCode >= 500 || e.$metadata?.httpStatusCode === 429
                 );
         }
         shouldRetryCallingJoinStorageSession = shouldRetryCallingJoinStorageSession && master.currentJoinStorageSessionRetries <= maxAPICallRetriesPerConnectionAttempt;

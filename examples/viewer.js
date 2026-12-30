@@ -522,7 +522,6 @@ async function startViewer(localView, remoteViewContainer, formValues, onStatsRe
                 sessionToken: formValues.sessionToken,
             },
             endpoint: formValues.endpoint,
-            correctClockSkew: true,
             useDualstackEndpoint: formValues.endpoint ? undefined : formValues.useDualStackEndpoints,
             useFipsEndpoint: formValues.endpoint ? undefined : formValues.useFipsEndpoints,
         });
@@ -591,7 +590,6 @@ async function startViewer(localView, remoteViewContainer, formValues, onStatsRe
                 sessionToken: formValues.sessionToken,
             },
             endpoint: endpointsByProtocol.HTTPS,
-            correctClockSkew: true,
         });
 
         // Get ICE server configuration
