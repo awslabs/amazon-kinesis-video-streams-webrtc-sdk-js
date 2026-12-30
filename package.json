@@ -26,7 +26,8 @@
         "copy-examples-to-dist": "cp -r examples dist",
         "develop": "webpack-dev-server --config webpack.dev.config.js",
         "lint": "eslint 'src/**/*.{js,ts}'",
-        "release": "npm run lint && npm run test && npm run build-all && npm run copy-examples-to-dist"
+        "release": "npm run lint && npm run test && npm run build-all && npm run copy-examples-to-dist",
+        "version": "node scripts/sync-version.js && git add package.json package-lock.json src/index.ts"
     },
     "author": "Divya Sampath Kumar <divku@amazon.com>",
     "license": "Apache-2.0",
